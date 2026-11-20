@@ -42,6 +42,9 @@ def generate_launch_description() -> LaunchDescription:
         output="screen",
         parameters=[params_file, {"debug": LaunchConfiguration("debug")}],
         prefix=[python_executable],
+        # Hailo writes ./pyhailort.log relative to the working directory, which is
+        # "/" (not writable) under systemd; the first warning would crash the node
+        cwd=os.path.expanduser("~/.ros/log"),
     )
 
     return LaunchDescription([params_file_arg, debug_arg, lane_detection_node])
