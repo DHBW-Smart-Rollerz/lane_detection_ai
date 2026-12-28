@@ -105,11 +105,10 @@ class LaneDetectionNode(SmartyNode):
             self.get_logger().info("🚫 Node is not active. Ignoring image callback.")
             return
 
+        # Announce the new image with the header of the camera frame
+        self.new_image_publisher.publish(msg.header)
+
         # Execute the prediction
-        time_stamp = self.get_clock().now().to_msg()
-        new_msg = std_msgs.msg.Header()
-        new_msg.stamp = time_stamp
-        self.new_image_publisher.publish(new_msg)
 
         try:
             self.execute_prediction(msg)
@@ -207,6 +206,8 @@ class LaneDetectionNode(SmartyNode):
             ]
             self.result_publisher.publish(
                 lane_msgs.msg.LaneDetectionResult(
+                    # Keep the header of the camera frame the lanes come from
+                    header=msg.header,
                     left=lane_msgs.msg.Lane(
                         points=left_lane_vec3s,
                         detected=len(left_lane_vec3s) > 0,
@@ -260,7 +261,9 @@ class LaneDetectionNode(SmartyNode):
                 self._draw_trajectory(debug_image, driving_lane_right_coeff)
 
                 self.debug_image_publisher.publish(
-                    self.cv_bridge.cv2_to_imgmsg(debug_image, encoding="rgb8")
+                    self.cv_bridge.cv2_to_imgmsg(
+                        debug_image, encoding="rgb8", header=msg.header
+                    )
                 )
 
         timer.Timer(logger=self.get_logger().info).print()
